@@ -1,0 +1,49 @@
+
+import boto3
+import logging
+from pathlib import Path
+
+S3_BUCKET = "YOUR_BUCKET_NAME"
+AWS_REGION = "ap-south-1"
+
+PROJECT_FOLDER = Path(__file__).parent
+BACKUP_FOLDER = PROJECT_FOLDER / "BackupFiles"
+LOG_FILE = PROJECT_FOLDER / "backup.log"
+
+logging.basicConfig(
+    filename=LOG_FILE,
+    level=logging.INFO,
+    format="%(asctime)s - %(message)s"
+)
+
+s3 = boto3.client("s3", region_name=AWS_REGION)
+
+def backup_files():
+    if not BACKUP_FOLDER.exists():
+        print("Backup folder not found!")
+        return
+
+    files = list(BACKUP_FOLDER.iterdir())
+
+    if not files:
+        print("No files found!")
+        return
+
+    for file in files:
+        if file.is_file():
+            try:
+                s3.upload_file(
+                    str(file),
+                    S3_BUCKET,
+                    file.name
+                )
+
+                logging.info(f"SUCCESS: {file.name}")
+                print(f"SUCCESS: {file.name}")
+
+            except Exception as error:
+                logging.error(f"FAILED: {file.name} - {error}")
+                print(f"FAILED: {file.name} - {error}")
+
+if __name__ == "__main__":
+    backup_files()
